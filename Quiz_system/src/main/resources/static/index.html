@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online Quiz System</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <div class="app-shell">
+        <header class="topbar">
+            <div>
+                <p class="eyebrow">Spring Boot &bull; MySQL</p>
+                <h1>Online Quiz System</h1>
+            </div>
+            <button type="button" id="homeNavBtn" class="btn btn-ghost hidden">Home</button>
+        </header>
+
+        <div id="globalAlert" class="alert hidden" role="alert"></div>
+
+        <!-- Home View -->
+        <section id="homeView" class="view-section">
+            <div class="hero-card">
+                <h2>Choose a Portal</h2>
+                <p class="muted-text">Students can attempt the quiz and view their score immediately. Administrators can manage questions and inspect student results.</p>
+                <div class="portal-grid">
+                    <article class="portal-card">
+                        <h3>Student Portal</h3>
+                        <p>Sign in with your Student ID and Name to take the online quiz.</p>
+                        <button type="button" id="openStudentBtn" class="btn btn-primary">Continue as Student</button>
+                    </article>
+                    <article class="portal-card">
+                        <h3>Admin Portal</h3>
+                        <p>Add or remove quiz questions and review student performance records.</p>
+                        <button type="button" id="openAdminBtn" class="btn btn-secondary">Continue as Admin</button>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- Student Login View -->
+        <section id="studentLoginView" class="view-section hidden">
+            <div class="card auth-card">
+                <h2>Student Credentials</h2>
+                <form id="studentLoginForm" novalidate>
+                    <div class="field-group">
+                        <label for="studentIdInput">Student ID</label>
+                        <input type="text" id="studentIdInput" maxlength="64" required>
+                    </div>
+                    <div class="field-group">
+                        <label for="studentNameInput">Student Name</label>
+                        <input type="text" id="studentNameInput" maxlength="120" required>
+                    </div>
+                    <div class="button-row">
+                        <button type="submit" class="btn btn-primary">Start Quiz</button>
+                        <button type="button" id="studentBackHomeBtn" class="btn btn-ghost">Back</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- Quiz View -->
+        <section id="quizView" class="view-section hidden">
+            <div class="card quiz-card">
+                <div class="quiz-header">
+                    <div>
+                        <span class="badge" id="quizProgressBadge">Question 1 of 1</span>
+                        <p class="muted-text" id="quizStudentBanner"></p>
+                    </div>
+                    <div id="questionPills" class="question-pills" aria-label="Question navigator"></div>
+                </div>
+
+                <h2 id="quizQuestionText" class="question-title"></h2>
+
+                <div id="quizOptionsContainer" class="options-list"></div>
+
+                <div class="quiz-footer">
+                    <button type="button" id="prevQuestionBtn" class="btn btn-ghost">Previous</button>
+                    <div class="quiz-footer-right">
+                        <button type="button" id="nextQuestionBtn" class="btn btn-secondary">Next</button>
+                        <button type="button" id="submitQuizBtn" class="btn btn-primary">Submit Quiz</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Result View -->
+        <section id="resultView" class="view-section hidden">
+            <div class="card result-card">
+                <p class="eyebrow">Quiz Completed</p>
+                <h2>Quiz Result</h2>
+                <div class="result-grid">
+                    <div class="result-item">
+                        <span>Student ID</span>
+                        <strong id="resStudentId">-</strong>
+                    </div>
+                    <div class="result-item">
+                        <span>Student Name</span>
+                        <strong id="resStudentName">-</strong>
+                    </div>
+                    <div class="result-item">
+                        <span>Score</span>
+                        <strong id="resScore">0 / 0</strong>
+                    </div>
+                    <div class="result-item">
+                        <span>Attempted</span>
+                        <strong id="resAttempted">0 / 0</strong>
+                    </div>
+                    <div class="result-item">
+                        <span>Percentage</span>
+                        <strong id="resPercentage">0%</strong>
+                    </div>
+                    <div class="result-item">
+                        <span>Date</span>
+                        <strong id="resDate">-</strong>
+                    </div>
+                </div>
+                <div class="button-row">
+                    <button type="button" id="finishQuizBtn" class="btn btn-primary">Finish</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Admin Login View -->
+        <section id="adminLoginView" class="view-section hidden">
+            <div class="card auth-card">
+                <h2>Admin Login</h2>
+                <form id="adminLoginForm" novalidate>
+                    <div class="field-group">
+                        <label for="adminUserInput">Username</label>
+                        <input type="text" id="adminUserInput" required>
+                    </div>
+                    <div class="field-group">
+                        <label for="adminPassInput">Password</label>
+                        <input type="password" id="adminPassInput" required>
+                    </div>
+                    <div class="button-row">
+                        <button type="submit" class="btn btn-primary">Login</button>
+                        <button type="button" id="adminBackHomeBtn" class="btn btn-ghost">Back</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- Admin Panel View -->
+        <section id="adminPanelView" class="view-section hidden">
+            <div class="admin-header card">
+                <div>
+                    <h2>Admin Panel</h2>
+                    <p class="muted-text">Signed in as <strong id="adminUserLabel">admin</strong></p>
+                </div>
+                <div class="admin-actions">
+                    <div class="tab-bar" role="tablist">
+                        <button type="button" class="tab-btn active" data-tab="addQuestionTab">Add Question</button>
+                        <button type="button" class="tab-btn" data-tab="manageQuestionsTab">Questions</button>
+                        <button type="button" class="tab-btn" data-tab="resultsTab">Student Results</button>
+                    </div>
+                    <button type="button" id="adminLogoutBtn" class="btn btn-danger">Logout</button>
+                </div>
+            </div>
+
+            <!-- Add Question Tab -->
+            <div id="addQuestionTab" class="admin-tab card">
+                <h3>Add New Question</h3>
+                <form id="addQuestionForm" novalidate>
+                    <div class="field-group">
+                        <label for="qTextInput">Question</label>
+                        <textarea id="qTextInput" rows="3" maxlength="1000" required></textarea>
+                    </div>
+                    <div class="two-col-grid">
+                        <div class="field-group">
+                            <label for="opt1Input">Option 1</label>
+                            <input type="text" id="opt1Input" maxlength="500" required>
+                        </div>
+                        <div class="field-group">
+                            <label for="opt2Input">Option 2</label>
+                            <input type="text" id="opt2Input" maxlength="500" required>
+                        </div>
+                        <div class="field-group">
+                            <label for="opt3Input">Option 3</label>
+                            <input type="text" id="opt3Input" maxlength="500" required>
+                        </div>
+                        <div class="field-group">
+                            <label for="opt4Input">Option 4</label>
+                            <input type="text" id="opt4Input" maxlength="500" required>
+                        </div>
+                    </div>
+                    <div class="field-group">
+                        <label for="correctSelect">Correct Option</label>
+                        <select id="correctSelect" required>
+                            <option value="option1">Option 1</option>
+                            <option value="option2">Option 2</option>
+                            <option value="option3">Option 3</option>
+                            <option value="option4">Option 4</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Save Question</button>
+                </form>
+            </div>
+
+            <!-- View / Delete Questions Tab -->
+            <div id="manageQuestionsTab" class="admin-tab card hidden">
+                <div class="section-toolbar">
+                    <h3>Question Bank</h3>
+                    <div class="toolbar-controls">
+                        <input type="number" id="deleteQidInput" min="1" step="1" placeholder="Question ID">
+                        <button type="button" id="deleteByIdBtn" class="btn btn-danger">Delete ID</button>
+                        <button type="button" id="refreshQuestionsBtn" class="btn btn-secondary">Refresh</button>
+                    </div>
+                </div>
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>QID</th>
+                                <th>Question</th>
+                                <th>Option 1</th>
+                                <th>Option 2</th>
+                                <th>Option 3</th>
+                                <th>Option 4</th>
+                                <th>Correct</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="questionsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Student Results Tab -->
+            <div id="resultsTab" class="admin-tab card hidden">
+                <div class="section-toolbar">
+                    <h3>Student Results</h3>
+                    <div class="toolbar-controls">
+                        <input type="search" id="searchStudentIdInput" placeholder="Search by Student ID">
+                        <button type="button" id="searchResultBtn" class="btn btn-secondary">Search</button>
+                        <button type="button" id="resetResultSearchBtn" class="btn btn-ghost">All</button>
+                    </div>
+                </div>
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Student ID</th>
+                                <th>Student Name</th>
+                                <th>Score</th>
+                                <th>Total Questions</th>
+                                <th>Attempted</th>
+                                <th>Percentage</th>
+                                <th>Quiz Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script src="/app.js"></script>
+</body>
+</html>
