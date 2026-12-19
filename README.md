@@ -1,197 +1,89 @@
 # Mini Projects
 
-A collection of beginner-friendly desktop and console applications developed using **Java, Java Swing, JDBC, MySQL, and C++**. These projects were built to strengthen programming fundamentals, problem-solving skills, object-oriented programming concepts, database connectivity, and data structures through practical implementation.
+A portfolio of Java and C++ projects that grew from desktop fundamentals into multithreaded Spring Boot web applications. Each project has its own folder and README with setup instructions.
+
+**Author:** [Surya Lakkimsetti](https://github.com/suryalakkimsetti5186) · B.Tech Information Technology (2024 – 2028)
 
 ---
 
-# Repository Structure
+## Projects at a Glance
+
+| Project | Stack | What it demonstrates |
+|---|---|---|
+| [Attendance Management System](./Attendance_system) | Java 21, Spring Boot, Spring Data JPA, MySQL | REST API design, multithreading, producer–consumer queue, live monitoring over SSE, rate limiting, automated tests |
+| [Online Quiz System](./Quiz_system) | Java 21, Spring Boot, Spring Data JPA, MySQL | Session-based admin access, server-enforced quiz timer, scheduled tasks, concurrent session handling, automated tests |
+| [Hostel Food Feedback System](./HostelFoodFeedback) | Java Swing, JDBC, MySQL | Desktop GUI and database connectivity |
+| [Contact Management System](./ContactManagementSystem) | C++ | Singly linked list, pointers, dynamic memory allocation |
+
+---
+
+## Featured: Attendance Management System and Online Quiz System
+
+Both projects started as Java Swing desktop applications and were rebuilt as full-stack Spring Boot web applications (Java 21, MySQL, a browser UI in HTML/CSS/JavaScript).
+
+### Concepts implemented
+
+| Area | How it is used |
+|---|---|
+| **Thread pools** | A custom `ThreadPoolTaskExecutor` (Attendance: 4 core / 8 max threads, queue capacity 50) runs `@Async` work such as live event broadcasts. |
+| **Producer–consumer** | Request threads push audit events into a bounded `ArrayBlockingQueue`; a daemon consumer thread writes them to disk, so database requests never wait on file I/O. |
+| **Parallel execution** | Attendance: `CompletableFuture` computes summary statistics in parallel on the thread pool. |
+| **Scheduling and shared state** | Quiz: a `@Scheduled` task scans a `ConcurrentHashMap` of active sessions and expires timed-out quizzes on the server, so refreshing the browser cannot reset the timer. |
+| **OS and JVM telemetry** | A live monitor reads CPU load, heap vs. physical memory, thread states (`ThreadMXBean`), and disk space through Java Management Extensions and NIO. |
+| **File I/O** | Audit logs are appended to disk with `java.nio.file.Files`; reports are exported as CSV. |
+| **Networking** | Server-Sent Events (`SseEmitter`) stream live updates to the browser; a per-IP sliding-window filter returns HTTP 429 on request floods and records latency. |
+| **Testing** | JUnit 5, MockMvc, and H2 for service and integration tests. |
+
+### Design notes
+
+These projects run on the JVM, so the OS concepts above are application-level (threads, scheduling, I/O, system metrics). Kernel-level topics such as page tables and context switching are not implemented.
+
+---
+
+## Other Projects
+
+**Hostel Food Feedback System** is a Java Swing desktop application where students rate meals and leave comments, stored in MySQL through JDBC.
+
+**Contact Management System** is a menu-driven C++ console application that adds, displays, searches, and deletes contacts, using a singly linked list with manual memory management (`new` and `delete`).
+
+---
+
+## Repository Structure
 
 ```text
 Mini-Projects
-│
-├── Attendance_system
-│   └── src
-│       ├── DBConnection.java
-│       ├── Main.java
-│       └── Studentform.java
-│
-├── ContactManagementSystem
-│   └── contact_management.cpp
-│
-├── HostelFoodFeedback
-│   ├── LICENSE
-│   ├── README.md
-│   └── src
-│       ├── DBConnection.java
-│       ├── FeedbackForm.java
-│       └── Main.java
-│
-├── Quiz_system
-│   ├── README.md
-│   ├── .gitignore
-│   └── src
-│       ├── AddQuestions.java
-│       ├── AdminLogin.java
-│       ├── AdminPanel.java
-│       ├── DBConnection.java
-│       ├── DeleteQuestion.java
-│       ├── Homepage.java
-│       ├── Main.java
-│       ├── QuizForm.java
-│       ├── ResultForm.java
-│       ├── StudentLogin.java
-│       ├── StudentResults.java
-│       └── ViewQuestions.java
-│
-├── .gitignore
+├── Attendance_system          Spring Boot web app (Java 21, MySQL)
+│   ├── database/schema.sql
+│   ├── pom.xml
+│   └── src/{main,test}
+├── Quiz_system                Spring Boot web app (Java 21, MySQL)
+│   ├── database/schema.sql
+│   ├── pom.xml
+│   └── src/{main,test}
+├── HostelFoodFeedback         Java Swing + JDBC desktop app
+├── ContactManagementSystem    C++ console app (linked list)
 └── README.md
 ```
 
 ---
 
-# Projects
+## Running the Spring Boot Projects
 
-## 1. Attendance Management System (Java + JDBC)
+Requirements: JDK 21, Maven, and MySQL running locally.
 
-A desktop application developed using Java Swing and JDBC to manage student attendance records efficiently.
+1. Set your database connection with environment variables (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`). Never commit real passwords.
+2. Run the tests: `mvn test`
+3. Start the app: `mvn spring-boot:run`
+4. Open the app in your browser:
+   - Attendance system: `http://localhost:8080`
+   - Quiz system: `http://localhost:8081`
 
-### Features
-
-* Add student details
-* Calculate attendance percentage
-* Store attendance records in MySQL
-* Display attendance information
-* User-friendly Java Swing interface
-
-### Technologies Used
-
-* Java
-* Java Swing
-* JDBC
-* MySQL
+See each project's own README for details.
 
 ---
 
-## 2. Hostel Food Feedback System (Java + JDBC)
+## Technologies
 
-A desktop application developed using Java Swing and MySQL that allows hostel students to submit feedback about meals and helps administrators review food quality.
-
-### Features
-
-* Student name entry
-* Meal selection
-* Food rating system
-* Feedback comments
-* Store feedback in MySQL database
-
-### Technologies Used
-
-* Java
-* Java Swing
-* JDBC
-* MySQL
+Java 21 · Spring Boot · Spring Data JPA · JDBC · MySQL · Java Swing · C++ · JUnit 5 · MockMvc · Maven · Git · GitHub
 
 ---
-
-## 3. Online Quiz System (Java + JDBC)
-
-A desktop-based quiz application developed using Java Swing and MySQL. The system enables administrators to manage quiz questions while students can take quizzes and view their results.
-
-### Features
-
-#### Admin Module
-
-* Admin login
-* Add quiz questions
-* View questions
-* Delete questions
-
-#### Student Module
-
-* Student login
-* Attempt quizzes
-* Automatic score calculation
-* View quiz results
-
-### Technologies Used
-
-* Java
-* Java Swing
-* JDBC
-* MySQL
-
----
-
-## 4. Contact Management System (C++)
-
-A console-based Contact Management System developed in **C++** using a **Singly Linked List** to dynamically store and manage contact information.
-
-### Features
-
-* Add new contacts
-* Display all contacts
-* Search contacts by name
-* Delete contacts by name
-* Dynamic contact storage using a Singly Linked List
-* Menu-driven console interface
-
-### Concepts Used
-
-* Object-Oriented Programming (OOP)
-* Singly Linked List
-* Dynamic Memory Allocation (`new` and `delete`)
-* Pointers
-* String Handling
-* Menu-Driven Programming
-
-### Technologies Used
-
-* C++
-* Standard Template Library (STL)
-
----
-
-# Purpose
-
-This repository is created to:
-
-* Practice programming fundamentals
-* Improve problem-solving skills
-* Learn Object-Oriented Programming concepts
-* Build real-world desktop and console applications
-* Strengthen Java, Swing, JDBC, MySQL, and C++ development skills
-* Practice data structures through practical implementation
-* Maintain an organized portfolio of mini projects
-
----
-
-# Technologies
-
-* Java
-* Java Swing
-* JDBC
-* MySQL
-* C++
-* Object-Oriented Programming (OOP)
-* Linked List
-* Git
-* GitHub
-
----
-
-# Future Improvements
-
-* Add screenshots for each project
-* Develop more Java Swing applications
-* Build Spring Boot backend mini projects
-* Add REST API projects
-* Improve UI/UX of existing applications
-* Add unit testing and documentation
-
----
-
-# Author
-
-**Surya Lakkimsetti**
-
-* GitHub: https://github.com/suryalakkimsetti5186
