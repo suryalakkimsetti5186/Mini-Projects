@@ -1,10 +1,13 @@
 package com.quiz.controller;
 
 import com.quiz.dto.QuizQuestionResponse;
+import com.quiz.dto.QuizSessionResponse;
+import com.quiz.dto.QuizStartRequest;
 import com.quiz.dto.QuizSubmissionRequest;
 import com.quiz.dto.StudentResultResponse;
 import com.quiz.service.QuestionService;
 import com.quiz.service.QuizService;
+import com.quiz.service.QuizSessionService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,10 +25,22 @@ public class QuizController {
 
     private final QuestionService questionService;
     private final QuizService quizService;
+    private final QuizSessionService quizSessionService;
 
-    public QuizController(QuestionService questionService, QuizService quizService) {
+    public QuizController(
+            QuestionService questionService,
+            QuizService quizService,
+            QuizSessionService quizSessionService
+    ) {
         this.questionService = questionService;
         this.quizService = quizService;
+        this.quizSessionService = quizSessionService;
+    }
+
+    @PostMapping("/start")
+    public ResponseEntity<QuizSessionResponse> startQuiz(@Valid @RequestBody QuizStartRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(quizSessionService.startSession(request.getStudentId(), request.getStudentName()));
     }
 
     @GetMapping("/questions")

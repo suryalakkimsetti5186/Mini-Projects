@@ -430,11 +430,100 @@ tbody td {
 @media (max-width: 720px) {
     .portal-grid,
     .two-col-grid,
-    .result-grid {
+    .result-grid,
+    .monitor-grid,
+    .monitor-split {
         grid-template-columns: 1fr;
     }
 
     .quiz-header {
         flex-direction: column;
     }
+}
+
+.quiz-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.timer-pill,
+.sse-pill {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.timer-pill.warning {
+    background: var(--danger-bg);
+    color: var(--danger-text);
+}
+
+.sse-pill.connected {
+    background: var(--good-bg);
+    color: var(--good-text);
+}
+
+.monitor-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.metric-card {
+    background: var(--subtle);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.metric-label {
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.metric-value {
+    font-size: 1.15rem;
+}
+
+.metric-sub {
+    font-size: 0.76rem;
+    color: var(--muted);
+}
+
+.monitor-split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.monitor-split h4,
+.audit-section h4 {
+    margin: 0 0 10px;
+    font-size: 0.95rem;
+}
+
+.audit-log-box {
+    margin: 0;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #0f172a;
+    color: #e2e8f0;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    max-height: 220px;
+    overflow: auto;
+    white-space: pre-wrap;
 }

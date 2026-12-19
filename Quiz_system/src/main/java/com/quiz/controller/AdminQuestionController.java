@@ -3,6 +3,7 @@ package com.quiz.controller;
 import com.quiz.dto.AdminQuestionResponse;
 import com.quiz.dto.QuestionRequest;
 import com.quiz.service.AdminAuthService;
+import com.quiz.service.AuditLogService;
 import com.quiz.service.QuestionService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
@@ -24,10 +25,16 @@ public class AdminQuestionController {
 
     private final QuestionService questionService;
     private final AdminAuthService adminAuthService;
+    private final AuditLogService auditLogService;
 
-    public AdminQuestionController(QuestionService questionService, AdminAuthService adminAuthService) {
+    public AdminQuestionController(
+            QuestionService questionService,
+            AdminAuthService adminAuthService,
+            AuditLogService auditLogService
+    ) {
         this.questionService = questionService;
         this.adminAuthService = adminAuthService;
+        this.auditLogService = auditLogService;
     }
 
     @GetMapping
@@ -41,14 +48,17 @@ public class AdminQuestionController {
             @Valid @RequestBody QuestionRequest request,
             HttpSession session
     ) {
-        adminAuthService.requireAdmin(session);
-        return ResponseEntity.status(HttpStatus.CREATED).body(questionService.createQuestion(request));
+        String admin = adminAuthService.requireAdmin(session);
+        AdminQuestionResponse created = questionService.createQuestion(request);
+        auditLogService.publish("QUESTION_ADDED", admin + " created QID " + created.qid());
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @DeleteMapping("/{qid}")
     public ResponseEntity<Void> deleteQuestion(@PathVariable Integer qid, HttpSession session) {
-        adminAuthService.requireAdmin(session);
+        String admin = adminAuthService.requireAdmin(session);
         questionService.deleteQuestion(qid);
+        auditLogService.publish("QUESTION_DELETED", admin + " deleted QID " + qid);
         return ResponseEntity.noContent().build();
     }
 }

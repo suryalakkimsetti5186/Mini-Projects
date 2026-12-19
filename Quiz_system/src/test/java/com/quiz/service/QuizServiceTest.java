@@ -12,13 +12,16 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -29,6 +32,15 @@ class QuizServiceTest {
 
     @Mock
     private StudentResultRepository studentResultRepository;
+
+    @Mock
+    private QuizSessionService quizSessionService;
+
+    @Mock
+    private AuditLogService auditLogService;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     private QuizService quizService;
@@ -48,10 +60,13 @@ class QuizServiceTest {
         QuizSubmissionRequest request = new QuizSubmissionRequest();
         request.setStudentId("23IT001");
         request.setStudentName("Surya");
+        request.setSessionId("sess-1");
         request.setAnswers(Map.of(1, "4", 2, "Madrid"));
 
         StudentResultResponse response = quizService.submitQuiz(request);
 
+        verify(quizSessionService).validateAndCompleteSession("sess-1");
+        verify(auditLogService).publish(any(), any());
         assertThat(response.studentId()).isEqualTo("23IT001");
         assertThat(response.score()).isEqualTo(1);
         assertThat(response.attemptedQuestions()).isEqualTo(2);
@@ -71,5 +86,16 @@ class QuizServiceTest {
         assertThatThrownBy(() -> quizService.submitQuiz(request))
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("No quiz questions");
+    }
+
+    @Test
+    void exportResultsCsvFormatsHeaderAndRows() {
+        StudentResult result = new StudentResult("23IT001", "Surya, L", 2, 3, LocalDate.of(2026, 12, 19), 3);
+        when(studentResultRepository.findAllByOrderByIdDesc()).thenReturn(List.of(result));
+
+        String csv = quizService.exportResultsCsv(null);
+
+        assertThat(csv).startsWith("Student ID,Student Name,Score,Total Questions,Attempted,Percentage,Quiz Date\n");
+        assertThat(csv).contains("23IT001,\"Surya, L\",2,3,3,66.67,2026-12-19");
     }
 }

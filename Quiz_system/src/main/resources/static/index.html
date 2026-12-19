@@ -64,7 +64,10 @@
             <div class="card quiz-card">
                 <div class="quiz-header">
                     <div>
-                        <span class="badge" id="quizProgressBadge">Question 1 of 1</span>
+                        <div class="quiz-meta-row">
+                            <span class="badge" id="quizProgressBadge">Question 1 of 1</span>
+                            <span class="timer-pill" id="quizTimerBadge">05:00</span>
+                        </div>
                         <p class="muted-text" id="quizStudentBanner"></p>
                     </div>
                     <div id="questionPills" class="question-pills" aria-label="Question navigator"></div>
@@ -154,6 +157,7 @@
                         <button type="button" class="tab-btn active" data-tab="addQuestionTab">Add Question</button>
                         <button type="button" class="tab-btn" data-tab="manageQuestionsTab">Questions</button>
                         <button type="button" class="tab-btn" data-tab="resultsTab">Student Results</button>
+                        <button type="button" class="tab-btn" data-tab="monitorTab">Live Monitor</button>
                     </div>
                     <button type="button" id="adminLogoutBtn" class="btn btn-danger">Logout</button>
                 </div>
@@ -235,6 +239,7 @@
                         <input type="search" id="searchStudentIdInput" placeholder="Search by Student ID">
                         <button type="button" id="searchResultBtn" class="btn btn-secondary">Search</button>
                         <button type="button" id="resetResultSearchBtn" class="btn btn-ghost">All</button>
+                        <button type="button" id="exportCsvBtn" class="btn btn-primary">Export CSV</button>
                     </div>
                 </div>
                 <div class="table-scroll">
@@ -252,6 +257,82 @@
                         </thead>
                         <tbody id="resultsTableBody"></tbody>
                     </table>
+                </div>
+            </div>
+
+            <!-- Live Monitor Tab (OS / Networks / Multithreading) -->
+            <div id="monitorTab" class="admin-tab card hidden">
+                <div class="section-toolbar">
+                    <div>
+                        <h3>System, Network &amp; Thread Monitor</h3>
+                        <p class="muted-text" id="monitorOsInfo">OS: -</p>
+                    </div>
+                    <div class="toolbar-controls">
+                        <span class="sse-pill" id="sseStatusBadge">Connecting...</span>
+                        <button type="button" id="refreshMonitorBtn" class="btn btn-secondary">Refresh</button>
+                    </div>
+                </div>
+
+                <div class="monitor-grid">
+                    <article class="metric-card">
+                        <span class="metric-label">OS &amp; Process CPU</span>
+                        <strong class="metric-value" id="monCpu">-</strong>
+                        <span class="metric-sub" id="monCores">-</span>
+                    </article>
+                    <article class="metric-card">
+                        <span class="metric-label">Memory (JVM / OS RAM)</span>
+                        <strong class="metric-value" id="monMemory">-</strong>
+                        <span class="metric-sub" id="monDisk">-</span>
+                    </article>
+                    <article class="metric-card">
+                        <span class="metric-label">JVM Threads (Live / Peak)</span>
+                        <strong class="metric-value" id="monThreads">-</strong>
+                        <span class="metric-sub" id="monThreadStates">-</span>
+                    </article>
+                    <article class="metric-card">
+                        <span class="metric-label">Network &amp; SSE Clients</span>
+                        <strong class="metric-value" id="monNetwork">-</strong>
+                        <span class="metric-sub" id="monAuditStats">-</span>
+                    </article>
+                </div>
+
+                <div class="monitor-split">
+                    <div>
+                        <h4>Active Timed Quiz Sessions</h4>
+                        <div class="table-scroll">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Session</th>
+                                        <th>Student</th>
+                                        <th>Remaining</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="activeSessionsBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div>
+                        <h4>Recent HTTP Requests (IP &amp; Latency)</h4>
+                        <div class="table-scroll">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Client IP</th>
+                                        <th>Endpoint</th>
+                                        <th>Status</th>
+                                        <th>Latency</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recentRequestsBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="audit-section">
+                    <h4>Producer-Consumer Audit Log (BlockingQueue &rarr; File I/O)</h4>
+                    <pre id="auditLogOutput" class="audit-log-box">Waiting for events...</pre>
                 </div>
             </div>
         </section>

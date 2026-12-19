@@ -1,27 +1,40 @@
 # Online Quiz System
 
-A full-stack **Spring Boot + Java + MySQL** web application migrated from the original Java Swing desktop version.
+A full-stack **Spring Boot + Java + MySQL** web application migrated from the original Java Swing desktop version, enhanced with **Operating Systems**, **Computer Networks**, and **Multithreading** concepts.
 
 ## Features
 
 ### Student Portal
-- Sign in with Student ID and Name
+- Sign in with Student ID and Name (`POST /api/quiz/start`)
+- Server-backed countdown quiz timer (`@Scheduled` expiration reaper + automatic submit on timeout)
 - Attempt multiple-choice quizzes with persistent answer state across `Previous` / `Next` and question-number navigation
 - Server-side scoring and automatic persistence to MySQL (`student_results` table)
-- Immediate score, attempted count, and percentage summary
 
 ### Admin Portal
 - Session-authenticated Admin login (`surya` / `harika` / `navya`)
-- Add new questions (`questions` table) with option validation
-- View all questions and delete questions by ID or from the table
-- View and search student quiz results by Student ID
+- Add, view, and delete questions (`questions` table)
+- View, search, and export student quiz results to CSV (`GET /api/admin/results/export`)
+- **Live Monitor** tab displaying real-time OS, Network, and Thread telemetry
+
+### OS, Networks & Multithreading Concepts Implemented
+- **Multithreading & Concurrency:**
+  - Custom `ThreadPoolTaskExecutor` (`@Async("quizTaskExecutor")`) for non-blocking SSE event broadcasts
+  - `@Scheduled` background tasks for quiz session timeout reaping and live telemetry pulses
+  - Thread-safe `ConcurrentHashMap`, `AtomicInteger`, `AtomicLong`, and `CopyOnWriteArrayList`
+  - **Producer–Consumer pattern** (`ArrayBlockingQueue` + dedicated daemon consumer thread `quiz-audit-consumer`)
+- **Computer Networks:**
+  - Real-time HTTP **Server-Sent Events (`SseEmitter`)** streaming live updates to the Admin Live Monitor (`/api/admin/monitor/stream`)
+  - Per-IP sliding-window **Rate Limiter** (`NetworkRateLimitFilter`, `429 Too Many Requests`) + client IP & latency request logging
+- **Operating Systems:**
+  - Live **OS & JVM Telemetry** (`OperatingSystemMXBean`, `ThreadMXBean` thread states, heap/RAM, `FileStore` disk space) via `/api/admin/monitor/snapshot`
+  - **File I/O (`java.nio.file.Files`)** writing audit logs to `logs/quiz-audit.log` and exporting downloadable `.csv` result files
 
 ## Technologies Used
 
 - Java 21
-- Spring Boot 3.3.4 (Spring Web, Spring Data JPA, Bean Validation)
+- Spring Boot 3.3.4 (Spring Web, Spring Data JPA, Bean Validation, `@Async`, `@Scheduled`, `SseEmitter`)
 - MySQL 8+ / MySQL Connector/J
-- HTML5, CSS3, Vanilla JavaScript (served by Spring Boot)
+- HTML5, CSS3, Vanilla JavaScript (`EventSource` SSE, Fetch API)
 - JUnit 5, MockMvc, H2 (for automated tests)
 
 ## Project Structure
@@ -35,6 +48,7 @@ Quiz_system
     ├── main
     │   ├── java/com/quiz
     │   │   ├── QuizSystemApplication.java
+    │   │   ├── config/
     │   │   ├── controller/
     │   │   ├── dto/
     │   │   ├── exception/
@@ -59,9 +73,7 @@ Quiz_system
 - URL: `jdbc:mysql://localhost:3307/quiz_system?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC`
 - Username: `root`
 - Password: configurable via `DB_PASSWORD` environment variable
-- Port: `8081` by default (configurable via `SERVER_PORT` environment variable)
-
-You can run `database/schema.sql` manually in MySQL or let Hibernate create/update the `questions` and `student_results` tables on startup.
+- Port: `8081` by default (`SERVER_PORT`)
 
 ## How to Run
 

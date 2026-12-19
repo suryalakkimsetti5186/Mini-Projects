@@ -10,10 +10,13 @@ const views = {
 const homeNavBtn = document.getElementById("homeNavBtn");
 const globalAlert = document.getElementById("globalAlert");
 
-let studentSession = { id: "", name: "" };
+let studentSession = { id: "", name: "", sessionId: "" };
 let quizQuestions = [];
 let currentIndex = 0;
 let selectedAnswers = {};
+let quizTimerInterval = null;
+let remainingSeconds = 0;
+let monitorEventSource = null;
 
 function showAlert(message, type) {
     globalAlert.textContent = message;
@@ -25,8 +28,33 @@ function clearAlert() {
     globalAlert.className = "alert hidden";
 }
 
+function stopQuizTimer() {
+    if (quizTimerInterval !== null) {
+        clearInterval(quizTimerInterval);
+        quizTimerInterval = null;
+    }
+}
+
+function closeMonitorStream() {
+    if (monitorEventSource !== null) {
+        monitorEventSource.close();
+        monitorEventSource = null;
+    }
+    const badge = document.getElementById("sseStatusBadge");
+    if (badge) {
+        badge.textContent = "Disconnected";
+        badge.classList.remove("connected");
+    }
+}
+
 function switchView(target) {
     clearAlert();
+    if (target !== "quiz") {
+        stopQuizTimer();
+    }
+    if (target !== "adminPanel") {
+        closeMonitorStream();
+    }
     for (const [name, el] of Object.entries(views)) {
         el.classList.toggle("hidden", name !== target);
     }
@@ -75,6 +103,17 @@ document.getElementById("studentLoginForm").addEventListener("submit", async (e)
     }
 
     try {
+        const startRes = await fetch("/api/quiz/start", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ studentId: id, studentName: name })
+        });
+        if (!startRes.ok) {
+            showAlert(await extractError(startRes), "error");
+            return;
+        }
+        const sessionData = await startRes.json();
+
         const res = await fetch("/api/quiz/questions");
         if (!res.ok) {
             showAlert(await extractError(res), "error");
@@ -86,11 +125,12 @@ document.getElementById("studentLoginForm").addEventListener("submit", async (e)
             return;
         }
 
-        studentSession = { id, name };
+        studentSession = { id, name, sessionId: sessionData.sessionId };
         quizQuestions = questions;
         currentIndex = 0;
         selectedAnswers = {};
         switchView("quiz");
+        startQuizTimer(sessionData.remainingSeconds);
         renderQuizQuestion();
     } catch {
         showAlert("Unable to load quiz questions.", "error");
@@ -174,8 +214,38 @@ document.getElementById("nextQuestionBtn").addEventListener("click", () => {
     }
 });
 
-document.getElementById("submitQuizBtn").addEventListener("click", async () => {
+function formatTimer(seconds) {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+function updateTimerBadge() {
+    const badge = document.getElementById("quizTimerBadge");
+    badge.textContent = formatTimer(remainingSeconds);
+    badge.classList.toggle("warning", remainingSeconds <= 30);
+}
+
+function startQuizTimer(initialSeconds) {
+    stopQuizTimer();
+    remainingSeconds = Math.max(0, Number(initialSeconds) || 0);
+    updateTimerBadge();
+    quizTimerInterval = setInterval(() => {
+        if (remainingSeconds <= 1) {
+            remainingSeconds = 0;
+            updateTimerBadge();
+            stopQuizTimer();
+            submitQuizAnswers(true);
+            return;
+        }
+        remainingSeconds--;
+        updateTimerBadge();
+    }, 1000);
+}
+
+async function submitQuizAnswers(autoSubmitted = false) {
     clearAlert();
+    stopQuizTimer();
     try {
         const res = await fetch("/api/quiz/submit", {
             method: "POST",
@@ -183,6 +253,7 @@ document.getElementById("submitQuizBtn").addEventListener("click", async () => {
             body: JSON.stringify({
                 studentId: studentSession.id,
                 studentName: studentSession.name,
+                sessionId: studentSession.sessionId,
                 answers: selectedAnswers
             })
         });
@@ -200,10 +271,15 @@ document.getElementById("submitQuizBtn").addEventListener("click", async () => {
         document.getElementById("resPercentage").textContent = `${result.percentage.toFixed(2)}%`;
         document.getElementById("resDate").textContent = result.quizDate;
         switchView("result");
+        if (autoSubmitted) {
+            showAlert("Time expired — your quiz was automatically submitted.", "success");
+        }
     } catch {
         showAlert("Failed to submit quiz.", "error");
     }
-});
+}
+
+document.getElementById("submitQuizBtn").addEventListener("click", () => submitQuizAnswers(false));
 
 document.getElementById("finishQuizBtn").addEventListener("click", () => {
     document.getElementById("studentLoginForm").reset();
@@ -249,9 +325,16 @@ function activateTab(tabId) {
         tab.classList.toggle("hidden", tab.id !== tabId);
     });
     if (tabId === "manageQuestionsTab") {
+        closeMonitorStream();
         loadAdminQuestions();
     } else if (tabId === "resultsTab") {
+        closeMonitorStream();
         loadStudentResults();
+    } else if (tabId === "monitorTab") {
+        loadMonitorSnapshot();
+        connectMonitorStream();
+    } else {
+        closeMonitorStream();
     }
 }
 
@@ -422,5 +505,127 @@ document.getElementById("resetResultSearchBtn").addEventListener("click", () => 
     document.getElementById("searchStudentIdInput").value = "";
     loadStudentResults("");
 });
+
+document.getElementById("exportCsvBtn").addEventListener("click", () => {
+    const filter = document.getElementById("searchStudentIdInput").value.trim();
+    const query = filter ? `?studentId=${encodeURIComponent(filter)}` : "";
+    window.location.href = `/api/admin/results/export${query}`;
+});
+
+function renderMonitorSnapshot(snap) {
+    const os = snap.osMetrics;
+    const th = snap.threadMetrics;
+    const net = snap.networkMetrics;
+    const aud = snap.auditMetrics;
+
+    document.getElementById("monitorOsInfo").textContent =
+        `OS: ${os.osName} (${os.osArch}, v${os.osVersion}) • Uptime: ${os.uptimeSeconds}s`;
+
+    const procCpu = os.processCpuPercent >= 0 ? `${os.processCpuPercent}%` : "N/A";
+    const sysCpu = os.systemCpuPercent >= 0 ? `${os.systemCpuPercent}%` : "N/A";
+    document.getElementById("monCpu").textContent = `JVM ${procCpu} / Sys ${sysCpu}`;
+    document.getElementById("monCores").textContent = `${os.availableProcessors} logical CPU cores`;
+
+    const ramText = os.physicalMemoryTotalMb > 0
+        ? `${os.physicalMemoryFreeMb}/${os.physicalMemoryTotalMb} MB free RAM`
+        : "RAM info N/A";
+    document.getElementById("monMemory").textContent = `${os.heapUsedMb}/${os.heapMaxMb} MB Heap`;
+    document.getElementById("monDisk").textContent = `${ramText} • Disk ${os.diskUsableGb}/${os.diskTotalGb} GB free`;
+
+    document.getElementById("monThreads").textContent = `${th.liveThreads} live / ${th.peakThreads} peak`;
+    const statesSummary = Object.entries(th.threadStates)
+        .filter(([, count]) => count > 0)
+        .map(([state, count]) => `${state}: ${count}`)
+        .join(" | ");
+    document.getElementById("monThreadStates").textContent =
+        `Daemon: ${th.daemonThreads} • ${statesSummary}`;
+
+    document.getElementById("monNetwork").textContent =
+        `${net.totalApiRequests} reqs (${net.sseConnectedAdmins} SSE)`;
+    document.getElementById("monAuditStats").textContent =
+        `429 Blocked: ${net.rateLimitedRequests} (limit ${net.maxRequestsPerMinute}/min) • Queue: ${aud.queuedEvents}, Logged: ${aud.processedEvents}`;
+
+    const sessionsBody = document.getElementById("activeSessionsBody");
+    sessionsBody.innerHTML = "";
+    if (snap.activeSessions.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 3;
+        td.className = "empty-cell";
+        td.textContent = "No active timed quiz sessions.";
+        tr.appendChild(td);
+        sessionsBody.appendChild(tr);
+    } else {
+        for (const s of snap.activeSessions) {
+            const tr = document.createElement("tr");
+            tr.appendChild(createCell(s.sessionId));
+            tr.appendChild(createCell(`${s.studentName} (${s.studentId})`));
+            tr.appendChild(createCell(formatTimer(s.remainingSeconds)));
+            sessionsBody.appendChild(tr);
+        }
+    }
+
+    const reqBody = document.getElementById("recentRequestsBody");
+    reqBody.innerHTML = "";
+    if (snap.recentRequests.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 4;
+        td.className = "empty-cell";
+        td.textContent = "No recent API requests recorded.";
+        tr.appendChild(td);
+        reqBody.appendChild(tr);
+    } else {
+        for (const r of snap.recentRequests.slice(0, 12)) {
+            const tr = document.createElement("tr");
+            tr.appendChild(createCell(r.clientIp));
+            tr.appendChild(createCell(`${r.method} ${r.path}`));
+            tr.appendChild(createCell(String(r.status)));
+            tr.appendChild(createCell(`${r.durationMs} ms`));
+            reqBody.appendChild(tr);
+        }
+    }
+
+    const logBox = document.getElementById("auditLogOutput");
+    logBox.textContent = snap.recentAuditLogs.length > 0
+        ? snap.recentAuditLogs.join("\n")
+        : "No audit events logged yet.";
+}
+
+async function loadMonitorSnapshot() {
+    try {
+        const res = await fetch("/api/admin/monitor/snapshot");
+        if (!res.ok) {
+            showAlert(await extractError(res), "error");
+            return;
+        }
+        renderMonitorSnapshot(await res.json());
+    } catch {
+        showAlert("Unable to load monitor metrics.", "error");
+    }
+}
+
+function connectMonitorStream() {
+    closeMonitorStream();
+    const badge = document.getElementById("sseStatusBadge");
+    badge.textContent = "Connecting...";
+
+    monitorEventSource = new EventSource("/api/admin/monitor/stream");
+    monitorEventSource.addEventListener("snapshot", (event) => {
+        badge.textContent = "SSE Live";
+        badge.classList.add("connected");
+        try {
+            renderMonitorSnapshot(JSON.parse(event.data));
+        } catch {
+            // ignore malformed event payload
+        }
+    });
+    monitorEventSource.onerror = () => {
+        badge.textContent = "Reconnecting...";
+        badge.classList.remove("connected");
+    };
+}
+
+document.getElementById("refreshMonitorBtn").addEventListener("click", loadMonitorSnapshot);
 
 switchView("home");

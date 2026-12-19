@@ -19,6 +19,8 @@ public class QuizSubmissionRequest {
     @NotNull(message = "Answers map is required")
     private Map<Integer, String> answers;
 
+    private String sessionId;
+
     public String getStudentId() {
         return studentId;
     }
@@ -41,5 +43,13 @@ public class QuizSubmissionRequest {
 
     public void setAnswers(Map<Integer, String> answers) {
         this.answers = answers;
+    }
+
+    public String getSessionId() {
+        return sessionId;
+    }
+
+    public void setSessionId(String sessionId) {
+        this.sessionId = sessionId;
     }
 }
