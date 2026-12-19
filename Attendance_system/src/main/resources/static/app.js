@@ -291,4 +291,130 @@ form.addEventListener("submit", handleSubmit);
 resetBtn.addEventListener("click", resetFormState);
 searchInput.addEventListener("input", () => loadStudents(searchInput.value));
 
+document.getElementById("exportCsvBtn").addEventListener("click", () => {
+    const query = searchInput.value.trim()
+        ? `?search=${encodeURIComponent(searchInput.value.trim())}`
+        : "";
+    window.location.href = `/api/students/export${query}`;
+});
+
+const attendanceView = document.getElementById("attendanceView");
+const monitorView = document.getElementById("monitorView");
+
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+        const target = btn.dataset.view;
+        document.querySelectorAll(".tab-btn").forEach((b) => {
+            b.classList.toggle("active", b.dataset.view === target);
+        });
+        attendanceView.classList.toggle("hidden", target !== "attendanceView");
+        monitorView.classList.toggle("hidden", target !== "monitorView");
+        if (target === "monitorView") {
+            loadMonitorSnapshot();
+        }
+    });
+});
+
+function renderMonitorSnapshot(snap) {
+    const os = snap.osMetrics;
+    const th = snap.threadMetrics;
+    const net = snap.networkMetrics;
+    const aud = snap.auditMetrics;
+
+    document.getElementById("monitorOsInfo").textContent =
+        `OS: ${os.osName} (${os.osArch}, v${os.osVersion}) • Uptime: ${os.uptimeSeconds}s`;
+
+    const procCpu = os.processCpuPercent >= 0 ? `${os.processCpuPercent}%` : "N/A";
+    const sysCpu = os.systemCpuPercent >= 0 ? `${os.systemCpuPercent}%` : "N/A";
+    document.getElementById("monCpu").textContent = `JVM ${procCpu} / Sys ${sysCpu}`;
+    document.getElementById("monCores").textContent = `${os.availableProcessors} logical CPU cores`;
+
+    const ramText = os.physicalMemoryTotalMb > 0
+        ? `${os.physicalMemoryFreeMb}/${os.physicalMemoryTotalMb} MB free RAM`
+        : "RAM info N/A";
+    document.getElementById("monMemory").textContent = `${os.heapUsedMb}/${os.heapMaxMb} MB Heap`;
+    document.getElementById("monDisk").textContent = `${ramText} • Disk ${os.diskUsableGb}/${os.diskTotalGb} GB free`;
+
+    document.getElementById("monThreads").textContent = `${th.liveThreads} live / ${th.peakThreads} peak`;
+    const statesSummary = Object.entries(th.threadStates)
+        .filter(([, count]) => count > 0)
+        .map(([state, count]) => `${state}: ${count}`)
+        .join(" | ");
+    document.getElementById("monThreadStates").textContent =
+        `Daemon: ${th.daemonThreads} • ${statesSummary}`;
+
+    document.getElementById("monNetwork").textContent =
+        `${net.totalApiRequests} reqs (${net.sseConnectedClients} SSE)`;
+    document.getElementById("monAuditStats").textContent =
+        `429 Blocked: ${net.rateLimitedRequests} (limit ${net.maxRequestsPerMinute}/min) • Queue: ${aud.queuedEvents}, Logged: ${aud.processedEvents}`;
+
+    const reqBody = document.getElementById("recentRequestsBody");
+    reqBody.innerHTML = "";
+    if (snap.recentRequests.length === 0) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 4;
+        cell.className = "empty-cell";
+        cell.textContent = "No recent API requests recorded.";
+        row.appendChild(cell);
+        reqBody.appendChild(row);
+    } else {
+        for (const r of snap.recentRequests.slice(0, 12)) {
+            const row = document.createElement("tr");
+            row.appendChild(createTextCell(r.clientIp));
+            row.appendChild(createTextCell(`${r.method} ${r.path}`));
+            row.appendChild(createTextCell(String(r.status)));
+            row.appendChild(createTextCell(`${r.durationMs} ms`));
+            reqBody.appendChild(row);
+        }
+    }
+
+    const logBox = document.getElementById("auditLogOutput");
+    logBox.textContent = snap.recentAuditLogs.length > 0
+        ? snap.recentAuditLogs.join("\n")
+        : "No audit events logged yet.";
+}
+
+async function loadMonitorSnapshot() {
+    try {
+        const res = await fetch("/api/monitor/snapshot");
+        if (res.ok) {
+            renderMonitorSnapshot(await res.json());
+        }
+    } catch {
+        // ignore transient fetch errors
+    }
+}
+
+function connectMonitorStream() {
+    const sseDot = document.getElementById("sseDot");
+    const sseHeaderLabel = document.getElementById("sseHeaderLabel");
+    const sseStatusBadge = document.getElementById("sseStatusBadge");
+
+    const source = new EventSource("/api/monitor/stream");
+    source.addEventListener("snapshot", (event) => {
+        sseDot.classList.remove("offline");
+        sseHeaderLabel.textContent = "SSE Live • 75% Threshold";
+        sseStatusBadge.textContent = "SSE Live";
+        sseStatusBadge.classList.add("connected");
+        try {
+            renderMonitorSnapshot(JSON.parse(event.data));
+        } catch {
+            // ignore malformed event payload
+        }
+    });
+    source.addEventListener("attendance-changed", () => {
+        loadStudents(searchInput.value);
+    });
+    source.onerror = () => {
+        sseDot.classList.add("offline");
+        sseHeaderLabel.textContent = "Reconnecting... • 75% Threshold";
+        sseStatusBadge.textContent = "Reconnecting...";
+        sseStatusBadge.classList.remove("connected");
+    };
+}
+
+document.getElementById("refreshMonitorBtn").addEventListener("click", loadMonitorSnapshot);
+
 loadStudents();
+connectMonitorStream();

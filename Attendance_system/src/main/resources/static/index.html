@@ -13,11 +13,19 @@
                 <p class="eyebrow">Spring Boot &bull; MySQL</p>
                 <h1>Attendance Management System</h1>
             </div>
-            <div class="topbar-badge">
-                <span class="dot"></span>
-                <span>Threshold: 75%</span>
+            <div class="topbar-actions">
+                <div class="tab-bar" role="tablist">
+                    <button type="button" class="tab-btn active" data-view="attendanceView">Attendance</button>
+                    <button type="button" class="tab-btn" data-view="monitorView">Live Monitor</button>
+                </div>
+                <div class="topbar-badge">
+                    <span class="dot" id="sseDot"></span>
+                    <span id="sseHeaderLabel">Connecting...</span>
+                </div>
             </div>
         </header>
+
+        <div id="attendanceView">
 
         <section class="stats-grid" aria-label="Attendance summary">
             <article class="stat-card">
@@ -97,8 +105,11 @@
                         <h2 id="tableHeading">Attendance Records</h2>
                         <p class="subtitle">Stored in MySQL <code>student</code> table</p>
                     </div>
-                    <div class="search-wrap">
-                        <input type="search" id="searchInput" placeholder="Search by ID or name..." aria-label="Search students">
+                    <div class="table-controls">
+                        <div class="search-wrap">
+                            <input type="search" id="searchInput" placeholder="Search by ID or name..." aria-label="Search students">
+                        </div>
+                        <button type="button" id="exportCsvBtn" class="btn btn-secondary">Export CSV</button>
                     </div>
                 </div>
 
@@ -125,6 +136,66 @@
                 </div>
             </section>
         </main>
+        </div>
+
+        <section id="monitorView" class="card monitor-section hidden" aria-label="System, Network, and Thread Monitor">
+            <div class="card-header table-header">
+                <div>
+                    <h2>System, Network &amp; Thread Monitor</h2>
+                    <p class="subtitle" id="monitorOsInfo">OS: -</p>
+                </div>
+                <div class="table-controls">
+                    <span class="sse-pill" id="sseStatusBadge">Connecting...</span>
+                    <button type="button" id="refreshMonitorBtn" class="btn btn-secondary">Refresh</button>
+                </div>
+            </div>
+
+            <div class="monitor-grid">
+                <article class="metric-card">
+                    <span class="metric-label">OS &amp; Process CPU</span>
+                    <strong class="metric-value" id="monCpu">-</strong>
+                    <span class="metric-sub" id="monCores">-</span>
+                </article>
+                <article class="metric-card">
+                    <span class="metric-label">Memory (JVM / OS RAM)</span>
+                    <strong class="metric-value" id="monMemory">-</strong>
+                    <span class="metric-sub" id="monDisk">-</span>
+                </article>
+                <article class="metric-card">
+                    <span class="metric-label">JVM Threads (Live / Peak)</span>
+                    <strong class="metric-value" id="monThreads">-</strong>
+                    <span class="metric-sub" id="monThreadStates">-</span>
+                </article>
+                <article class="metric-card">
+                    <span class="metric-label">Network &amp; SSE Clients</span>
+                    <strong class="metric-value" id="monNetwork">-</strong>
+                    <span class="metric-sub" id="monAuditStats">-</span>
+                </article>
+            </div>
+
+            <div class="monitor-split">
+                <div>
+                    <h4>Recent HTTP Requests (IP &amp; Latency)</h4>
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Client IP</th>
+                                    <th>Endpoint</th>
+                                    <th>Status</th>
+                                    <th>Latency</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentRequestsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div>
+                    <h4>Producer-Consumer Audit Log (BlockingQueue &rarr; File I/O)</h4>
+                    <pre id="auditLogOutput" class="audit-log-box">Waiting for events...</pre>
+                </div>
+            </div>
+        </section>
     </div>
 
     <script src="/app.js"></script>

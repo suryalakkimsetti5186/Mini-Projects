@@ -2,6 +2,7 @@
 *.iml
 out/
 target/
+logs/
 *.class
 Thumbs.db
 .DS_Store

@@ -376,17 +376,20 @@ tbody tr:hover {
 }
 
 @media (max-width: 960px) {
-    .stats-grid {
+    .stats-grid,
+    .monitor-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .workspace-grid {
+    .workspace-grid,
+    .monitor-split {
         grid-template-columns: 1fr;
     }
 }
 
 @media (max-width: 520px) {
-    .subjects-grid {
+    .subjects-grid,
+    .monitor-grid {
         grid-template-columns: 1fr;
     }
 
@@ -394,4 +397,113 @@ tbody tr:hover {
         flex-direction: column;
         align-items: flex-start;
     }
+}
+
+.topbar-actions,
+.table-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.tab-bar {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    padding: 4px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+}
+
+.tab-btn {
+    border: none;
+    background: transparent;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.tab-btn.active {
+    background: var(--primary);
+    color: #fff;
+}
+
+.dot.offline {
+    background: #f59e0b;
+}
+
+.sse-pill {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.sse-pill.connected {
+    background: var(--good-bg);
+    color: var(--good-text);
+}
+
+.monitor-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.metric-card {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.metric-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.metric-value {
+    font-size: 1.15rem;
+}
+
+.metric-sub {
+    font-size: 0.76rem;
+    color: var(--muted);
+}
+
+.monitor-split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.monitor-split h4 {
+    margin: 0 0 10px;
+    font-size: 0.95rem;
+}
+
+.audit-log-box {
+    margin: 0;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #0f172a;
+    color: #e2e8f0;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    max-height: 260px;
+    overflow: auto;
+    white-space: pre-wrap;
 }

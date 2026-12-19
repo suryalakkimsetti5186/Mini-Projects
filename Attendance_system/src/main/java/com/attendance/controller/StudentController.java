@@ -6,7 +6,9 @@ import com.attendance.dto.StudentRequest;
 import com.attendance.dto.StudentResponse;
 import com.attendance.service.StudentService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,7 +20,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/students")
@@ -33,6 +37,20 @@ public class StudentController {
     @GetMapping
     public List<StudentResponse> getAllStudents(@RequestParam(required = false) String search) {
         return studentService.getAllStudents(search);
+    }
+
+    @GetMapping("/summary")
+    public Map<String, Object> getParallelSummary() {
+        return studentService.getParallelSummary();
+    }
+
+    @GetMapping("/export")
+    public ResponseEntity<byte[]> exportCsv(@RequestParam(required = false) String search) {
+        String csv = studentService.exportStudentsCsv(search);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"attendance-report.csv\"")
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .body(csv.getBytes(StandardCharsets.UTF_8));
     }
 
     @GetMapping("/{id}")
